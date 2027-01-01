@@ -37,14 +37,14 @@
         }
         #caption {
             position: absolute;
-            bottom: 24px;
+            bottom: 22px;
             left: 50%;
             transform: translateX(-50%);
             width: 90%;
-            max-width: 500px;
+            max-width: 550px;
             text-align: center;
             color: #ffc2e0;
-            font-size: 15px;
+            font-size: 16px;
             line-height: 1.45;
             pointer-events: none;
             opacity: 0;
@@ -89,9 +89,11 @@
             tempCanvas.width = W;
             tempCanvas.height = H;
 
-            // Mobile 9:16 aur Tablet dono me perfect vertical 9:16 frame
-            const boxH = H * 0.68;
-            const boxW = Math.min(W * 0.86, boxH * (9 / 16));
+            // Passport / Mid-Large Portrait Size (Mobile 9:16 aur Tablet dono par ekdum perfect)
+            const isMobile = W < H;
+            const boxH = isMobile ? H * 0.64 : H * 0.68;
+            const boxW = isMobile ? W * 0.84 : boxH * 0.78;
+
             const scale = Math.min(boxW / img.height, boxH / img.width);
             const drawW = img.width * scale;
             const drawH = img.height * scale;
@@ -99,7 +101,7 @@
             const centerX = W / 2;
             const centerY = H * 0.43;
 
-            // -90 degree rotation taaki unka chehra aur smile 100% seedha (upright) dikhe
+            // Seedha upright orientation
             tCtx.save();
             tCtx.translate(centerX, centerY);
             tCtx.rotate(-Math.PI / 2);
@@ -115,8 +117,8 @@
             chunks = [];
 
             // Ekdum chipki hui rows aur columns (ZERO GAP, ZERO HOLES)
-            const rowH = 3.0;
-            const colW = 13.6;
+            const rowH = 3.1;
+            const colW = 14.0;
             let rowIdx = 0;
 
             for (let y = startY; y < endY; y += rowH) {
@@ -131,9 +133,9 @@
                     const brightness = (data[i] + data[i + 1] + data[i + 2]) / 3;
                     const norm = brightness / 255;
 
-                    const r = Math.floor(50 + norm * 205);
+                    const r = Math.floor(52 + norm * 203);
                     const g = Math.floor(10 + norm * 175);
-                    const b = Math.floor(30 + norm * 190);
+                    const b = Math.floor(32 + norm * 188);
 
                     chunks.push({
                         x: centerX + (Math.random() - 0.5) * W * 0.9,
@@ -152,7 +154,7 @@
             ctx.fillStyle = '#000000';
             ctx.fillRect(0, 0, W, H);
 
-            ctx.font = 'bold 3.2px monospace';
+            ctx.font = 'bold 3.3px monospace';
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
 
@@ -175,11 +177,6 @@
                 requestAnimationFrame(animate);
             }
         }
-
-        // Mobile rotate karne par bhi layout automatic adjust hoga
-        window.addEventListener('resize', () => {
-            location.reload();
-        });
 
         startBtn.addEventListener('click', () => {
             if (!img.complete) {
