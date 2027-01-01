@@ -25,14 +25,13 @@
             align-items: center;
             will-change: transform;
         }
-        /* Reel jaisa smooth GPU zoom-in (0% CPU lag) */
         .zoom-active {
             animation: reelZoom 14s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
         }
         @keyframes reelZoom {
             0% { transform: scale(1) translateY(0%); }
-            25% { transform: scale(1) translateY(0%); }
-            100% { transform: scale(2.15) translateY(4%); }
+            22% { transform: scale(1) translateY(0%); }
+            100% { transform: scale(2.2) translateY(4%); }
         }
         canvas {
             display: block;
@@ -46,7 +45,7 @@
             font-size: 17px;
             font-family: sans-serif;
             letter-spacing: 1px;
-            background: rgba(255, 105, 180, 0.14);
+            background: rgba(255, 105, 180, 0.15);
             color: #ffb6d9;
             border: 1px solid rgba(255, 105, 180, 0.55);
             border-radius: 30px;
@@ -55,19 +54,19 @@
         }
         #caption {
             position: absolute;
-            bottom: 28px;
+            bottom: 24px;
             left: 50%;
             transform: translateX(-50%);
             width: 90%;
             max-width: 600px;
             text-align: center;
             color: #ffc2e0;
-            font-size: 17px;
+            font-size: 16px;
             line-height: 1.5;
             pointer-events: none;
             opacity: 0;
             transition: opacity 1.8s ease;
-            text-shadow: 0 0 12px rgba(255, 105, 180, 0.65);
+            text-shadow: 0 0 12px rgba(255, 105, 180, 0.7);
             z-index: 5;
         }
         #bg-video { display: none; }
@@ -91,8 +90,8 @@
         const bgVideo = document.getElementById('bg-video');
         const captionEl = document.getElementById('caption');
 
-        // High-DPI crisp text ke liye 1.5x scale (smooth + sharp)
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        // Sharp micro-text ke liye 2x resolution
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const W = window.innerWidth;
         const H = window.innerHeight;
         canvas.width = W * dpr;
@@ -112,21 +111,24 @@
             tempCanvas.width = W;
             tempCanvas.height = H;
 
-            // Mid-size box (reel jitna perfect size, chaaron taraf black space)
-            const boxH = H * 0.52;
-            const boxW = W * 0.65;
+            // Mid-size portrait frame (54% screen height)
+            const boxH = H * 0.54;
+            const boxW = W * 0.68;
             const scale = Math.min(boxW / img.height, boxH / img.width);
             const drawW = img.width * scale;
             const drawH = img.height * scale;
 
             const centerX = W / 2;
-            const centerY = H * 0.45;
+            const centerY = H * 0.44;
 
+            // High-contrast filter taaki aankhein, naak aur smile ekdum saaf ubhrein
+            tCtx.filter = 'contrast(145%) brightness(102%)';
             tCtx.save();
             tCtx.translate(centerX, centerY);
             tCtx.rotate(-Math.PI / 2);
             tCtx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
             tCtx.restore();
+            tCtx.filter = 'none';
 
             const startX = Math.max(0, Math.floor(centerX - drawH / 2));
             const endX = Math.min(W, Math.ceil(centerX + drawH / 2));
@@ -136,9 +138,9 @@
             const data = tCtx.getImageData(0, 0, W, H).data;
             items = [];
 
-            // Chote-chote crisp pink letters ki tight grid
-            const stepX = 4.6;
-            const stepY = 5.6;
+            // Bahut chote aur paas-paas letters taaki poori photo HD me dikhe
+            const stepX = 2.35;
+            const stepY = 2.95;
             let charIdx = 0;
 
             for (let y = startY; y < endY; y += stepY) {
@@ -148,29 +150,25 @@
                     const i = (py * W + px) * 4;
                     const brightness = (data[i] + data[i + 1] + data[i + 2]) / 3;
 
-                    // Background safed hatayein, sirf chehra aur baal rakhein
-                    if (brightness > 42 && brightness < 232) {
-                        const ch = phrase[charIdx % phrase.length];
-                        charIdx++;
+                    const ch = phrase[charIdx % phrase.length];
+                    charIdx++;
 
-                        if (ch !== ' ') {
-                            // Soft Pink gradient intensity brightness ke hisab se
-                            const ratio = Math.min(1, (brightness - 35) / 185);
-                            const r = Math.floor(140 + ratio * 115); // 140 -> 255
-                            const g = Math.floor(45 + ratio * 135);  // 45 -> 180
-                            const b = Math.floor(95 + ratio * 125);  // 95 -> 220
+                    // Sirf visible facial tones rakhein (zyada safed background aur bilkul kaale shadows chhod dein taaki chehra ubhre)
+                    if (ch !== ' ' && brightness > 28 && brightness < 238) {
+                        // Deep contrast mapping: dark features dark pink, bright skin glowing light pink
+                        const norm = Math.pow((brightness - 28) / 210, 1.25);
+                        const r = Math.floor(60 + norm * 195);   // 60 -> 255
+                        const g = Math.floor(10 + norm * 175);   // 10 -> 185
+                        const b = Math.floor(35 + norm * 185);   // 35 -> 220
 
-                            items.push({
-                                x: centerX + (Math.random() - 0.5) * W * 0.85,
-                                y: centerY + (Math.random() - 0.5) * H * 0.85,
-                                ox: x,
-                                oy: y,
-                                ch: ch,
-                                color: `rgb(${r},${g},${b})`
-                            });
-                        }
-                    } else {
-                        charIdx++;
+                        items.push({
+                            x: centerX + (Math.random() - 0.5) * W * 0.9,
+                            y: centerY + (Math.random() - 0.5) * H * 0.9,
+                            ox: x,
+                            oy: y,
+                            ch: ch,
+                            color: `rgb(${r},${g},${b})`
+                        });
                     }
                 }
             }
@@ -181,18 +179,18 @@
             ctx.fillStyle = '#000000';
             ctx.fillRect(0, 0, W, H);
 
-            ctx.font = 'bold 5.5px monospace';
+            ctx.font = 'bold 3.2px monospace';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
 
-            // 95 frames (~1.6 sec) me saare letters smoothly apni jagah baith jayenge
-            const done = frameCount >= 95;
+            // 85 frames (~1.4 sec) me saare chote I love you milkar clean face bana denge
+            const done = frameCount >= 85;
 
             for (let i = 0, len = items.length; i < len; i++) {
                 const p = items[i];
                 if (!done) {
-                    p.x += (p.ox - p.x) * 0.11;
-                    p.y += (p.oy - p.y) * 0.11;
+                    p.x += (p.ox - p.x) * 0.12;
+                    p.y += (p.oy - p.y) * 0.12;
                 } else {
                     p.x = p.ox;
                     p.y = p.oy;
@@ -201,7 +199,7 @@
                 ctx.fillText(p.ch, p.x, p.y);
             }
 
-            // Settle hone ke baad loop ruk jayega aur GPU smooth zoom chalega (ZERO LAG)
+            // Face banne ke baad loop ruk jayega aur sirf GPU zoom chalega (ZERO LAG)
             if (!done) {
                 requestAnimationFrame(animate);
             }
@@ -217,7 +215,7 @@
             preparePortrait();
             animate();
             stage.classList.add('zoom-active');
-            setTimeout(() => { captionEl.style.opacity = 1; }, 1800);
+            setTimeout(() => { captionEl.style.opacity = 1; }, 1600);
         });
     </script>
 </body>
