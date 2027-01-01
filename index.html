@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Iloveyou Jyotii 💗</title>
+    <title>iloveyou Jyotii ✨</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -24,32 +24,32 @@
         #start-btn {
             position: absolute;
             z-index: 10;
-            padding: 14px 32px;
+            padding: 15px 34px;
             font-size: 17px;
             font-family: sans-serif;
             letter-spacing: 1px;
-            background: rgba(255, 105, 180, 0.16);
-            color: #ffb6d9;
-            border: 1px solid rgba(255, 105, 180, 0.55);
+            background: rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.65);
             border-radius: 30px;
             cursor: pointer;
-            box-shadow: 0 0 18px rgba(255, 105, 180, 0.25);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.25);
         }
         #caption {
             position: absolute;
             bottom: 22px;
             left: 50%;
             transform: translateX(-50%);
-            width: 90%;
-            max-width: 550px;
+            width: 92%;
+            max-width: 600px;
             text-align: center;
-            color: #ffc2e0;
+            color: #ffffff;
             font-size: 16px;
             line-height: 1.45;
             pointer-events: none;
             opacity: 0;
             transition: opacity 1.6s ease;
-            text-shadow: 0 0 12px rgba(255, 105, 180, 0.75);
+            text-shadow: 0 0 12px rgba(255, 255, 255, 0.8);
             z-index: 5;
         }
         #bg-video { display: none; }
@@ -57,9 +57,9 @@
 </head>
 <body>
 
-    <button id="start-btn">Tap to See Magic 💗</button>
+    <button id="start-btn">Tap to See Magic ✨</button>
     <canvas id="canvas"></canvas>
-    <div id="caption">Meri Jyotii, meri Queen — tumhari ek smile hi kaafi hai mera din banane ke liye 💗✨</div>
+    <div id="caption">Meri Jyotii, meri Queen — tumhari ek smile hi kaafi hai mera din banane ke liye ✨🤍</div>
 
     <video id="bg-video" src="song.mp4" loop playsinline></video>
 
@@ -80,7 +80,8 @@
         const img = new Image();
         img.src = 'pic1.jpg';
 
-        let chunks = [];
+        const word = "iloveyou";
+        let chars = [];
         let frameCount = 0;
 
         function buildPortrait() {
@@ -89,10 +90,9 @@
             tempCanvas.width = W;
             tempCanvas.height = H;
 
-            // Passport / Mid-Large Portrait Size (Mobile 9:16 aur Tablet dono par ekdum perfect)
-            const isMobile = W < H;
-            const boxH = isMobile ? H * 0.64 : H * 0.68;
-            const boxW = isMobile ? W * 0.84 : boxH * 0.78;
+            // Perfect Mid-Size Portrait (zyada chota nahi, zyada bada nahi - 62% height)
+            const boxH = H * 0.62;
+            const boxW = W * 0.80;
 
             const scale = Math.min(boxW / img.height, boxH / img.width);
             const drawW = img.width * scale;
@@ -101,12 +101,14 @@
             const centerX = W / 2;
             const centerY = H * 0.43;
 
-            // Seedha upright orientation
+            // 100% Seedha upright orientation
+            tCtx.filter = 'contrast(135%) brightness(105%)';
             tCtx.save();
             tCtx.translate(centerX, centerY);
             tCtx.rotate(-Math.PI / 2);
             tCtx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
             tCtx.restore();
+            tCtx.filter = 'none';
 
             const startX = Math.max(0, Math.floor(centerX - drawH / 2));
             const endX = Math.min(W, Math.ceil(centerX + drawH / 2));
@@ -114,37 +116,32 @@
             const endY = Math.min(H, Math.ceil(centerY + drawW / 2));
 
             const data = tCtx.getImageData(0, 0, W, H).data;
-            chunks = [];
+            chars = [];
 
-            // Ekdum chipki hui rows aur columns (ZERO GAP, ZERO HOLES)
+            // Font ke exact character width ko measure karke chipkana (ZERO GAP)
+            ctx.font = 'bold 3.4px monospace';
+            const charW = ctx.measureText('i').width; // Exact monospace letter width
             const rowH = 3.1;
-            const colW = 14.0;
-            let rowIdx = 0;
 
             for (let y = startY; y < endY; y += rowH) {
-                const textWord = (rowIdx % 2 === 0) ? "Iloveyou" : "iloveyou";
-                rowIdx++;
-
-                for (let x = startX; x < endX; x += colW) {
-                    const sampleX = Math.min(W - 1, Math.floor(x + colW / 2));
-                    const sampleY = Math.min(H - 1, Math.floor(y));
-                    const i = (sampleY * W + sampleX) * 4;
+                let idx = 0;
+                for (let x = startX; x < endX; x += charW) {
+                    const px = Math.min(W - 1, Math.floor(x + charW / 2));
+                    const py = Math.min(H - 1, Math.floor(y));
+                    const i = (py * W + px) * 4;
 
                     const brightness = (data[i] + data[i + 1] + data[i + 2]) / 3;
-                    const norm = brightness / 255;
+                    const shade = Math.floor(28 + (brightness / 255) * 227);
 
-                    const r = Math.floor(52 + norm * 203);
-                    const g = Math.floor(10 + norm * 175);
-                    const b = Math.floor(32 + norm * 188);
-
-                    chunks.push({
+                    chars.push({
                         x: centerX + (Math.random() - 0.5) * W * 0.9,
                         y: centerY + (Math.random() - 0.5) * H * 0.9,
                         ox: x,
                         oy: y,
-                        word: textWord,
-                        color: `rgb(${r},${g},${b})`
+                        ch: word[idx % word.length],
+                        color: `rgb(${shade},${shade},${shade})`
                     });
+                    idx++;
                 }
             }
         }
@@ -154,23 +151,23 @@
             ctx.fillStyle = '#000000';
             ctx.fillRect(0, 0, W, H);
 
-            ctx.font = 'bold 3.3px monospace';
+            ctx.font = 'bold 3.4px monospace';
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
 
-            const done = frameCount >= 80;
+            const done = frameCount >= 75;
 
-            for (let i = 0, len = chunks.length; i < len; i++) {
-                const c = chunks[i];
+            for (let i = 0, len = chars.length; i < len; i++) {
+                const c = chars[i];
                 if (!done) {
-                    c.x += (c.ox - c.x) * 0.13;
-                    c.y += (c.oy - c.y) * 0.13;
+                    c.x += (c.ox - c.x) * 0.14;
+                    c.y += (c.oy - c.y) * 0.14;
                 } else {
                     c.x = c.ox;
                     c.y = c.oy;
                 }
                 ctx.fillStyle = c.color;
-                ctx.fillText(c.word, c.x, c.y);
+                ctx.fillText(c.ch, c.x, c.y);
             }
 
             if (!done) {
@@ -187,7 +184,7 @@
             bgVideo.play().catch(e => console.log(e));
             buildPortrait();
             animate();
-            setTimeout(() => { captionEl.style.opacity = 1; }, 1400);
+            setTimeout(() => { captionEl.style.opacity = 1; }, 1300);
         });
     </script>
 </body>
