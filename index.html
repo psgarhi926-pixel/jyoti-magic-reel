@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Meri Jyotii ✨</title>
+    <title>I Love You Jyotii ✨</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -19,13 +19,8 @@
         }
         canvas {
             display: block;
-            will-change: transform;
-            animation: smoothZoom 16s ease-in-out forwards;
-            animation-play-state: paused;
-        }
-        @keyframes smoothZoom {
-            0% { transform: scale(1) translateY(0); }
-            100% { transform: scale(1.75) translateY(3%); }
+            width: 100vw;
+            height: 100vh;
         }
         #start-btn {
             position: absolute;
@@ -36,24 +31,24 @@
             letter-spacing: 1px;
             background: rgba(255, 255, 255, 0.1);
             color: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.5);
             border-radius: 30px;
             cursor: pointer;
         }
         #caption {
             position: absolute;
-            bottom: 32px;
+            bottom: 28px;
             left: 50%;
             transform: translateX(-50%);
             width: 90%;
             max-width: 600px;
             text-align: center;
             color: rgba(255, 255, 255, 0.92);
-            font-size: 18px;
+            font-size: 17px;
             line-height: 1.5;
             pointer-events: none;
             opacity: 0;
-            transition: opacity 2s ease;
+            transition: opacity 1.8s ease;
             text-shadow: 0 0 12px rgba(255, 255, 255, 0.6);
         }
         #bg-video { display: none; }
@@ -74,15 +69,17 @@
         const bgVideo = document.getElementById('bg-video');
         const captionEl = document.getElementById('caption');
 
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
+        const W = canvas.width = window.innerWidth;
+        const H = canvas.height = window.innerHeight;
 
         const img = new Image();
-        img.src = 'pic1.jpg'; // Sirf ek photo
+        img.src = 'pic1.jpg';
 
-        let particles = [];
-        const mouse = { x: -9999, y: -9999, radius: 65 };
+        const phrase = "I love you jyotii ";
+        let items = [];
+        let animId = null;
 
+        const mouse = { x: -9999, y: -9999, radius: 55 };
         window.addEventListener('touchmove', e => {
             mouse.x = e.touches[0].clientX;
             mouse.y = e.touches[0].clientY;
@@ -90,83 +87,105 @@
         window.addEventListener('touchend', () => { mouse.x = -9999; mouse.y = -9999; });
         window.addEventListener('mousemove', e => { mouse.x = e.x; mouse.y = e.y; });
 
-        function createParticles() {
+        function buildTextPortrait() {
             const tempCanvas = document.createElement('canvas');
             const tCtx = tempCanvas.getContext('2d');
-            tempCanvas.width = canvas.width;
-            tempCanvas.height = canvas.height;
+            tempCanvas.width = W;
+            tempCanvas.height = H;
 
-            // Tedi photo ko 90 degree seedha karke fit karna
-            const scale = Math.min(canvas.width / img.height, canvas.height / img.width) * 0.82;
+            // Photo ko chota (56% screen height) aur center se thoda upar rakhein
+            const boxH = H * 0.58;
+            const boxW = W * 0.72;
+            const scale = Math.min(boxW / img.height, boxH / img.width);
             const drawW = img.width * scale;
             const drawH = img.height * scale;
 
+            const centerX = W / 2;
+            const centerY = H * 0.44;
+
             tCtx.save();
-            tCtx.translate(canvas.width / 2, canvas.height / 2);
+            tCtx.translate(centerX, centerY);
             tCtx.rotate(-Math.PI / 2);
             tCtx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
             tCtx.restore();
 
-            const data = tCtx.getImageData(0, 0, canvas.width, canvas.height).data;
-            particles = [];
+            // Sirf photo wale area ko scan karein (baaki screen 100% black aur zero CPU load)
+            const startX = Math.max(0, Math.floor(centerX - drawH / 2));
+            const endX = Math.min(W, Math.ceil(centerX + drawH / 2));
+            const startY = Math.max(0, Math.floor(centerY - drawW / 2));
+            const endY = Math.min(H, Math.ceil(centerY + drawW / 2));
 
-            // Gap = 5 har phone ke processor par bina lag ke 60fps chalega
-            const gap = 5;
-            for (let y = 0; y < canvas.height; y += gap) {
-                for (let x = 0; x < canvas.width; x += gap) {
-                    const i = (y * canvas.width + x) * 4;
-                    const r = data[i];
-                    const g = data[i + 1];
-                    const b = data[i + 2];
-                    const brightness = (r + g + b) / 3;
+            const data = tCtx.getImageData(0, 0, W, H).data;
+            items = [];
 
-                    // Sirf mid-tones (chehra aur baal) rakhein, zyada safed deewar ko hata dein
-                    if (brightness > 45 && brightness < 225) {
+            // Chote-chote words ki grid (ultra-fast rendering)
+            const stepX = 6;
+            const stepY = 7;
+            let charIdx = 0;
+
+            for (let y = startY; y < endY; y += stepY) {
+                for (let x = startX; x < endX; x += stepX) {
+                    const i = (y * W + x) * 4;
+                    const brightness = (data[i] + data[i + 1] + data[i + 2]) / 3;
+
+                    // Sirf chehre aur smile ke hisse rakhein, background safed hatayein
+                    if (brightness > 42 && brightness < 235) {
                         const shade = Math.min(255, Math.floor(brightness * 1.15));
-                        particles.push({
-                            x: Math.random() * canvas.width,
-                            y: Math.random() * canvas.height,
-                            ox: x,
-                            oy: y,
-                            vx: 0,
-                            vy: 0,
-                            size: brightness > 120 ? 2.4 : 1.7,
-                            color: `rgb(${shade},${shade},${shade})`
-                        });
+                        const ch = phrase[charIdx % phrase.length];
+                        charIdx++;
+
+                        if (ch !== ' ') {
+                            items.push({
+                                x: centerX + (Math.random() - 0.5) * W * 0.9,
+                                y: centerY + (Math.random() - 0.5) * H * 0.9,
+                                ox: x,
+                                oy: y,
+                                vx: 0,
+                                vy: 0,
+                                ch: ch,
+                                color: `rgb(${shade},${shade},${shade})`
+                            });
+                        }
+                    } else {
+                        charIdx++;
                     }
                 }
             }
         }
 
         function animate() {
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, W, H);
+
+            ctx.font = 'bold 7px monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
 
             const rSq = mouse.radius * mouse.radius;
 
-            for (let i = 0, len = particles.length; i < len; i++) {
-                const p = particles[i];
+            for (let i = 0, len = items.length; i < len; i++) {
+                const p = items[i];
                 const dx = mouse.x - p.x;
                 const dy = mouse.y - p.y;
                 const dSq = dx * dx + dy * dy;
 
                 if (dSq < rSq) {
-                    const dist = Math.sqrt(dSq);
+                    const dist = Math.sqrt(dSq) || 1;
                     const force = (mouse.radius - dist) / mouse.radius;
-                    p.vx -= (dx / dist) * force * 8;
-                    p.vy -= (dy / dist) * force * 8;
+                    p.vx -= (dx / dist) * force * 6;
+                    p.vy -= (dy / dist) * force * 6;
                 }
 
-                p.vx = (p.vx + (p.ox - p.x) * 0.06) * 0.84;
-                p.vy = (p.vy + (p.oy - p.y) * 0.06) * 0.84;
+                p.vx = (p.vx + (p.ox - p.x) * 0.08) * 0.80;
+                p.vy = (p.vy + (p.oy - p.y) * 0.08) * 0.80;
                 p.x += p.vx;
                 p.y += p.vy;
 
-                // fillRect processor par arc() se 10x fast chalta hai
                 ctx.fillStyle = p.color;
-                ctx.fillRect(p.x, p.y, p.size, p.size);
+                ctx.fillText(p.ch, p.x, p.y);
             }
-            requestAnimationFrame(animate);
+
+            animId = requestAnimationFrame(animate);
         }
 
         startBtn.addEventListener('click', () => {
@@ -176,10 +195,9 @@
             }
             startBtn.style.display = 'none';
             bgVideo.play().catch(e => console.log(e));
-            createParticles();
-            canvas.style.animationPlayState = 'running';
+            buildTextPortrait();
             animate();
-            setTimeout(() => { captionEl.style.opacity = 1; }, 2200);
+            setTimeout(() => { captionEl.style.opacity = 1; }, 1600);
         });
     </script>
 </body>
