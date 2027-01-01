@@ -5,11 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Meri Jyotii ✨</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             background-color: #000000;
             overflow: hidden;
@@ -23,13 +19,13 @@
         }
         canvas {
             display: block;
-            transition: transform 6.5s ease-in-out;
+            will-change: transform;
+            animation: smoothZoom 16s ease-in-out forwards;
+            animation-play-state: paused;
         }
-        .zoom-single {
-            transform: scale(1.65) translateY(2%);
-        }
-        .zoom-dual {
-            transform: scale(1.22) translateY(0%);
+        @keyframes smoothZoom {
+            0% { transform: scale(1) translateY(0); }
+            100% { transform: scale(1.75) translateY(3%); }
         }
         #start-btn {
             position: absolute;
@@ -38,16 +34,11 @@
             font-size: 17px;
             font-family: sans-serif;
             letter-spacing: 1px;
-            background: rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.1);
             color: #ffffff;
             border: 1px solid rgba(255, 255, 255, 0.45);
             border-radius: 30px;
             cursor: pointer;
-            backdrop-filter: blur(6px);
-            transition: 0.3s;
-        }
-        #start-btn:hover {
-            background: rgba(255, 255, 255, 0.2);
         }
         #caption {
             position: absolute;
@@ -55,34 +46,30 @@
             left: 50%;
             transform: translateX(-50%);
             width: 90%;
-            max-width: 650px;
+            max-width: 600px;
             text-align: center;
             color: rgba(255, 255, 255, 0.92);
             font-size: 18px;
             line-height: 1.5;
-            letter-spacing: 0.6px;
             pointer-events: none;
             opacity: 0;
-            transition: opacity 1.4s ease;
-            text-shadow: 0 0 14px rgba(255, 255, 255, 0.55);
+            transition: opacity 2s ease;
+            text-shadow: 0 0 12px rgba(255, 255, 255, 0.6);
         }
-        #bg-video {
-            display: none;
-        }
+        #bg-video { display: none; }
     </style>
 </head>
 <body>
 
     <button id="start-btn">Tap to See Magic ✨</button>
     <canvas id="canvas"></canvas>
-    <div id="caption"></div>
+    <div id="caption">Meri Jyotii, meri Queen — tumhari ek smile hi kaafi hai mera din banane ke liye ✨❤️</div>
 
-    <!-- Sirf background me gaana chalega, video screen par nahi dikhega -->
     <video id="bg-video" src="song.mp4" loop playsinline></video>
 
     <script>
         const canvas = document.getElementById('canvas');
-        const ctx = canvas.getContext('2d');
+        const ctx = canvas.getContext('2d', { alpha: false });
         const startBtn = document.getElementById('start-btn');
         const bgVideo = document.getElementById('bg-video');
         const captionEl = document.getElementById('caption');
@@ -90,197 +77,109 @@
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
 
-        const img1 = new Image();
-        const img2 = new Image();
-        img1.src = 'pic1.jpg';
-        img2.src = 'pic2.jpg';
+        const img = new Image();
+        img.src = 'pic1.jpg'; // Sirf ek photo
 
-        let loaded = 0;
-        img1.onload = () => loaded++;
-        img2.onload = () => loaded++;
+        let particles = [];
+        const mouse = { x: -9999, y: -9999, radius: 65 };
 
-        // 3 Scenes: Pehle pic1, phir pic2, aur aakhir me dono side-by-side
-        const stages = [
-            {
-                mode: 'single1',
-                text: 'Tumhari ek smile hi kaafi hai mera poora din banane ke liye ✨'
-            },
-            {
-                mode: 'single2',
-                text: 'Chaand sitare sab feeke lagte hain jab tum saamne hoti ho 🌙❤️'
-            },
-            {
-                mode: 'both',
-                text: 'Meri Jyotii, meri Queen — hamesha aise hi muskurati rehna 👑✨'
-            }
-        ];
-
-        let particlesArray = [];
-        let currentStage = 0;
-
-        const mouse = { x: null, y: null, radius: 75 };
+        window.addEventListener('touchmove', e => {
+            mouse.x = e.touches[0].clientX;
+            mouse.y = e.touches[0].clientY;
+        }, { passive: true });
+        window.addEventListener('touchend', () => { mouse.x = -9999; mouse.y = -9999; });
         window.addEventListener('mousemove', e => { mouse.x = e.x; mouse.y = e.y; });
-        window.addEventListener('touchmove', e => { mouse.x = e.touches[0].clientX; mouse.y = e.touches[0].clientY; });
-        window.addEventListener('touchend', () => { mouse.x = null; mouse.y = null; });
 
-        class Particle {
-            constructor(x, y, brightness) {
-                this.x = Math.random() * canvas.width;
-                this.y = Math.random() * canvas.height;
-                this.originX = x;
-                this.originY = y;
-                this.size = (brightness / 255) * 2.1 + 0.55;
-                this.brightness = brightness;
-                this.vx = 0;
-                this.vy = 0;
-                this.ease = 0.055;
-                this.friction = 0.84;
-            }
-            draw() {
-                // Pure clean white/silver particles on pitch black background
-                ctx.fillStyle = `rgb(${this.brightness}, ${this.brightness}, ${this.brightness})`;
-                ctx.beginPath();
-                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            update() {
-                let dx = mouse.x - this.x;
-                let dy = mouse.y - this.y;
-                let distance = Math.sqrt(dx * dx + dy * dy);
-                if (distance < mouse.radius && mouse.x !== null) {
-                    let force = (mouse.radius - distance) / mouse.radius;
-                    this.vx -= (dx / distance) * force * 9;
-                    this.vy -= (dy / distance) * force * 9;
-                }
-                this.vx += (this.originX - this.x) * this.ease;
-                this.vy += (this.originY - this.y) * this.ease;
-                this.vx *= this.friction;
-                this.vy *= this.friction;
-                this.x += this.vx;
-                this.y += this.vy;
-            }
-        }
+        function createParticles() {
+            const tempCanvas = document.createElement('canvas');
+            const tCtx = tempCanvas.getContext('2d');
+            tempCanvas.width = canvas.width;
+            tempCanvas.height = canvas.height;
 
-        // Photo ko seedha karke ek fixed box ke andar draw karne ka helper
-        function drawUprightInBox(tCtx, img, boxX, boxY, boxW, boxH) {
-            const scale = Math.min(boxW / img.height, boxH / img.width);
+            // Tedi photo ko 90 degree seedha karke fit karna
+            const scale = Math.min(canvas.width / img.height, canvas.height / img.width) * 0.82;
             const drawW = img.width * scale;
             const drawH = img.height * scale;
 
             tCtx.save();
-            tCtx.translate(boxX + boxW / 2, boxY + boxH / 2);
+            tCtx.translate(canvas.width / 2, canvas.height / 2);
             tCtx.rotate(-Math.PI / 2);
             tCtx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
             tCtx.restore();
-        }
 
-        function getPointsForStage(mode) {
-            const tempCanvas = document.createElement('canvas');
-            const tempCtx = tempCanvas.getContext('2d');
-            tempCanvas.width = canvas.width;
-            tempCanvas.height = canvas.height;
+            const data = tCtx.getImageData(0, 0, canvas.width, canvas.height).data;
+            particles = [];
 
-            const topMargin = canvas.height * 0.08;
-            const usableHeight = canvas.height * 0.74;
-
-            if (mode === 'single1') {
-                drawUprightInBox(tempCtx, img1, canvas.width * 0.1, topMargin, canvas.width * 0.8, usableHeight);
-            } else if (mode === 'single2') {
-                drawUprightInBox(tempCtx, img2, canvas.width * 0.1, topMargin, canvas.width * 0.8, usableHeight);
-            } else if (mode === 'both') {
-                // Dono photos side-by-side clean gap ke saath
-                const halfW = canvas.width * 0.43;
-                drawUprightInBox(tempCtx, img1, canvas.width * 0.05, topMargin, halfW, usableHeight);
-                drawUprightInBox(tempCtx, img2, canvas.width * 0.52, topMargin, halfW, usableHeight);
-            }
-
-            const pixels = tempCtx.getImageData(0, 0, canvas.width, canvas.height).data;
-            const points = [];
-            const gap = mode === 'both' ? 3 : 3;
-
+            // Gap = 5 har phone ke processor par bina lag ke 60fps chalega
+            const gap = 5;
             for (let y = 0; y < canvas.height; y += gap) {
                 for (let x = 0; x < canvas.width; x += gap) {
-                    const index = (y * canvas.width + x) * 4;
-                    if (pixels[index + 3] > 128) {
-                        const brightness = (pixels[index] + pixels[index + 1] + pixels[index + 2]) / 3;
-                        // High contrast filter taaki background kachra hat jaye aur sirf face saaf dikhe
-                        if (brightness > 65) {
-                            const boosted = Math.min(255, (brightness - 65) * 1.45 + 70);
-                            points.push({ x, y, brightness: boosted });
-                        }
+                    const i = (y * canvas.width + x) * 4;
+                    const r = data[i];
+                    const g = data[i + 1];
+                    const b = data[i + 2];
+                    const brightness = (r + g + b) / 3;
+
+                    // Sirf mid-tones (chehra aur baal) rakhein, zyada safed deewar ko hata dein
+                    if (brightness > 45 && brightness < 225) {
+                        const shade = Math.min(255, Math.floor(brightness * 1.15));
+                        particles.push({
+                            x: Math.random() * canvas.width,
+                            y: Math.random() * canvas.height,
+                            ox: x,
+                            oy: y,
+                            vx: 0,
+                            vy: 0,
+                            size: brightness > 120 ? 2.4 : 1.7,
+                            color: `rgb(${shade},${shade},${shade})`
+                        });
                     }
-                }
-            }
-            return points;
-        }
-
-        function playStage(index) {
-            const stage = stages[index];
-            const points = getPointsForStage(stage.mode);
-
-            canvas.classList.remove('zoom-single', 'zoom-dual');
-            captionEl.style.opacity = 0;
-
-            setTimeout(() => {
-                captionEl.innerText = stage.text;
-                captionEl.style.opacity = 1;
-                if (stage.mode === 'both') {
-                    canvas.classList.add('zoom-dual');
-                } else {
-                    canvas.classList.add('zoom-single');
-                }
-            }, 1800);
-
-            if (particlesArray.length === 0) {
-                particlesArray = points.map(p => new Particle(p.x, p.y, p.brightness));
-            } else {
-                // Purani photo ke particles hawa me bikhar kar nayi photo banayenge
-                particlesArray.forEach(p => {
-                    p.vx += (Math.random() - 0.5) * 32;
-                    p.vy += (Math.random() - 0.5) * 32;
-                });
-
-                while (particlesArray.length < points.length) {
-                    const rp = points[Math.floor(Math.random() * points.length)];
-                    particlesArray.push(new Particle(rp.x, rp.y, rp.brightness));
-                }
-                particlesArray.length = points.length;
-
-                for (let i = 0; i < points.length; i++) {
-                    particlesArray[i].originX = points[i].x;
-                    particlesArray[i].originY = points[i].y;
-                    particlesArray[i].brightness = points[i].brightness;
-                    particlesArray[i].size = (points[i].brightness / 255) * 2.1 + 0.55;
                 }
             }
         }
 
         function animate() {
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
-            for (let i = 0; i < particlesArray.length; i++) {
-                particlesArray[i].update();
-                particlesArray[i].draw();
+
+            const rSq = mouse.radius * mouse.radius;
+
+            for (let i = 0, len = particles.length; i < len; i++) {
+                const p = particles[i];
+                const dx = mouse.x - p.x;
+                const dy = mouse.y - p.y;
+                const dSq = dx * dx + dy * dy;
+
+                if (dSq < rSq) {
+                    const dist = Math.sqrt(dSq);
+                    const force = (mouse.radius - dist) / mouse.radius;
+                    p.vx -= (dx / dist) * force * 8;
+                    p.vy -= (dy / dist) * force * 8;
+                }
+
+                p.vx = (p.vx + (p.ox - p.x) * 0.06) * 0.84;
+                p.vy = (p.vy + (p.oy - p.y) * 0.06) * 0.84;
+                p.x += p.vx;
+                p.y += p.vy;
+
+                // fillRect processor par arc() se 10x fast chalta hai
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
             }
             requestAnimationFrame(animate);
         }
 
         startBtn.addEventListener('click', () => {
-            if (loaded < 2) {
-                alert("Photos abhi load ho rahi hain, 2 second baad tap karein!");
+            if (!img.complete) {
+                alert("Photo load ho rahi hai, 1 second baad tap karein!");
                 return;
             }
             startBtn.style.display = 'none';
-            bgVideo.play().catch(e => console.log("Audio error:", e));
-
-            playStage(0);
+            bgVideo.play().catch(e => console.log(e));
+            createParticles();
+            canvas.style.animationPlayState = 'running';
             animate();
-
-            // Har 7.5 second me next scene chalega (1 -> 2 -> Dono Side by Side)
-            setInterval(() => {
-                currentStage = (currentStage + 1) % stages.length;
-                playStage(currentStage);
-            }, 7500);
+            setTimeout(() => { captionEl.style.opacity = 1; }, 2200);
         });
     </script>
 </body>
