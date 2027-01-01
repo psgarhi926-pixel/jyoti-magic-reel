@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Meri Queen ✨</title>
+    <title>Meri Jyotii ✨</title>
     <style>
         * {
             margin: 0;
@@ -11,7 +11,7 @@
             box-sizing: border-box;
         }
         body {
-            background-color: #050505;
+            background-color: #000000;
             overflow: hidden;
             display: flex;
             justify-content: center;
@@ -19,22 +19,27 @@
             height: 100vh;
             width: 100vw;
             touch-action: none;
-            font-family: sans-serif;
+            font-family: 'Georgia', serif;
         }
         canvas {
             display: block;
-            transition: transform 8s ease-in-out;
+            transition: transform 6.5s ease-in-out;
         }
-        .zoomed {
-            transform: scale(2.1) translateY(5%);
+        .zoom-single {
+            transform: scale(1.65) translateY(2%);
+        }
+        .zoom-dual {
+            transform: scale(1.22) translateY(0%);
         }
         #start-btn {
             position: absolute;
             z-index: 10;
-            padding: 15px 32px;
-            font-size: 18px;
-            background: rgba(255, 255, 255, 0.12);
-            color: #fff;
+            padding: 14px 32px;
+            font-size: 17px;
+            font-family: sans-serif;
+            letter-spacing: 1px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
             border: 1px solid rgba(255, 255, 255, 0.45);
             border-radius: 30px;
             cursor: pointer;
@@ -42,20 +47,27 @@
             transition: 0.3s;
         }
         #start-btn:hover {
-            background: rgba(255, 255, 255, 0.25);
+            background: rgba(255, 255, 255, 0.2);
         }
         #caption {
             position: absolute;
-            bottom: 35px;
-            width: 100%;
+            bottom: 32px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 650px;
             text-align: center;
-            color: rgba(255, 240, 220, 0.85);
+            color: rgba(255, 255, 255, 0.92);
             font-size: 18px;
-            letter-spacing: 1px;
+            line-height: 1.5;
+            letter-spacing: 0.6px;
             pointer-events: none;
             opacity: 0;
-            transition: opacity 1.5s ease;
-            text-shadow: 0 0 12px rgba(255, 220, 180, 0.6);
+            transition: opacity 1.4s ease;
+            text-shadow: 0 0 14px rgba(255, 255, 255, 0.55);
+        }
+        #bg-video {
+            display: none;
         }
     </style>
 </head>
@@ -64,43 +76,52 @@
     <button id="start-btn">Tap to See Magic ✨</button>
     <canvas id="canvas"></canvas>
     <div id="caption"></div>
-    <audio id="bg-music" src="song.mp3" loop></audio>
+
+    <!-- Sirf background me gaana chalega, video screen par nahi dikhega -->
+    <video id="bg-video" src="song.mp4" loop playsinline></video>
 
     <script>
         const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d');
         const startBtn = document.getElementById('start-btn');
-        const bgMusic = document.getElementById('bg-music');
+        const bgVideo = document.getElementById('bg-video');
         const captionEl = document.getElementById('caption');
 
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
 
-        // Teeno photos ke naam aur unke saath dikhne wala text
-        const slides = [
-            { src: 'pic1.jpg', text: 'Meri Jyotii ✨' },
-            { src: 'pic2.jpg', text: 'Meri Queen 👑' },
-            { src: 'pic3.jpg', text: 'Forever Mine ❤️' }
+        const img1 = new Image();
+        const img2 = new Image();
+        img1.src = 'pic1.jpg';
+        img2.src = 'pic2.jpg';
+
+        let loaded = 0;
+        img1.onload = () => loaded++;
+        img2.onload = () => loaded++;
+
+        // 3 Scenes: Pehle pic1, phir pic2, aur aakhir me dono side-by-side
+        const stages = [
+            {
+                mode: 'single1',
+                text: 'Tumhari ek smile hi kaafi hai mera poora din banane ke liye ✨'
+            },
+            {
+                mode: 'single2',
+                text: 'Chaand sitare sab feeke lagte hain jab tum saamne hoti ho 🌙❤️'
+            },
+            {
+                mode: 'both',
+                text: 'Meri Jyotii, meri Queen — hamesha aise hi muskurati rehna 👑✨'
+            }
         ];
 
-        let loadedImages = [];
         let particlesArray = [];
-        let currentSlide = 0;
+        let currentStage = 0;
 
         const mouse = { x: null, y: null, radius: 75 };
-
-        window.addEventListener('mousemove', (e) => {
-            mouse.x = e.x;
-            mouse.y = e.y;
-        });
-        window.addEventListener('touchmove', (e) => {
-            mouse.x = e.touches[0].clientX;
-            mouse.y = e.touches[0].clientY;
-        });
-        window.addEventListener('touchend', () => {
-            mouse.x = null;
-            mouse.y = null;
-        });
+        window.addEventListener('mousemove', e => { mouse.x = e.x; mouse.y = e.y; });
+        window.addEventListener('touchmove', e => { mouse.x = e.touches[0].clientX; mouse.y = e.touches[0].clientY; });
+        window.addEventListener('touchend', () => { mouse.x = null; mouse.y = null; });
 
         class Particle {
             constructor(x, y, brightness) {
@@ -108,68 +129,84 @@
                 this.y = Math.random() * canvas.height;
                 this.originX = x;
                 this.originY = y;
-                this.size = (brightness / 255) * 2.2 + 0.6;
+                this.size = (brightness / 255) * 2.1 + 0.55;
                 this.brightness = brightness;
                 this.vx = 0;
                 this.vy = 0;
-                this.ease = 0.05;
+                this.ease = 0.055;
                 this.friction = 0.84;
             }
-
             draw() {
-                ctx.fillStyle = `rgb(${this.brightness}, ${this.brightness * 0.92}, ${this.brightness * 0.82})`;
+                // Pure clean white/silver particles on pitch black background
+                ctx.fillStyle = `rgb(${this.brightness}, ${this.brightness}, ${this.brightness})`;
                 ctx.beginPath();
                 ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
                 ctx.fill();
             }
-
             update() {
                 let dx = mouse.x - this.x;
                 let dy = mouse.y - this.y;
                 let distance = Math.sqrt(dx * dx + dy * dy);
-
                 if (distance < mouse.radius && mouse.x !== null) {
-                    let forceDirectionX = dx / distance;
-                    let forceDirectionY = dy / distance;
                     let force = (mouse.radius - distance) / mouse.radius;
-                    this.vx -= forceDirectionX * force * 9;
-                    this.vy -= forceDirectionY * force * 9;
+                    this.vx -= (dx / distance) * force * 9;
+                    this.vy -= (dy / distance) * force * 9;
                 }
-
                 this.vx += (this.originX - this.x) * this.ease;
                 this.vy += (this.originY - this.y) * this.ease;
                 this.vx *= this.friction;
                 this.vy *= this.friction;
-
                 this.x += this.vx;
                 this.y += this.vy;
             }
         }
 
-        function getTargetPoints(img) {
+        // Photo ko seedha karke ek fixed box ke andar draw karne ka helper
+        function drawUprightInBox(tCtx, img, boxX, boxY, boxW, boxH) {
+            const scale = Math.min(boxW / img.height, boxH / img.width);
+            const drawW = img.width * scale;
+            const drawH = img.height * scale;
+
+            tCtx.save();
+            tCtx.translate(boxX + boxW / 2, boxY + boxH / 2);
+            tCtx.rotate(-Math.PI / 2);
+            tCtx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+            tCtx.restore();
+        }
+
+        function getPointsForStage(mode) {
             const tempCanvas = document.createElement('canvas');
             const tempCtx = tempCanvas.getContext('2d');
             tempCanvas.width = canvas.width;
             tempCanvas.height = canvas.height;
 
-            const scale = Math.min(canvas.width / img.width, canvas.height / img.height) * 0.85;
-            const imgWidth = img.width * scale;
-            const imgHeight = img.height * scale;
-            const startX = (canvas.width - imgWidth) / 2;
-            const startY = (canvas.height - imgHeight) / 2;
+            const topMargin = canvas.height * 0.08;
+            const usableHeight = canvas.height * 0.74;
 
-            tempCtx.drawImage(img, startX, startY, imgWidth, imgHeight);
+            if (mode === 'single1') {
+                drawUprightInBox(tempCtx, img1, canvas.width * 0.1, topMargin, canvas.width * 0.8, usableHeight);
+            } else if (mode === 'single2') {
+                drawUprightInBox(tempCtx, img2, canvas.width * 0.1, topMargin, canvas.width * 0.8, usableHeight);
+            } else if (mode === 'both') {
+                // Dono photos side-by-side clean gap ke saath
+                const halfW = canvas.width * 0.43;
+                drawUprightInBox(tempCtx, img1, canvas.width * 0.05, topMargin, halfW, usableHeight);
+                drawUprightInBox(tempCtx, img2, canvas.width * 0.52, topMargin, halfW, usableHeight);
+            }
+
             const pixels = tempCtx.getImageData(0, 0, canvas.width, canvas.height).data;
-
             const points = [];
-            const gap = 3; // Tablet par smooth performance ke liye
+            const gap = mode === 'both' ? 3 : 3;
+
             for (let y = 0; y < canvas.height; y += gap) {
                 for (let x = 0; x < canvas.width; x += gap) {
                     const index = (y * canvas.width + x) * 4;
                     if (pixels[index + 3] > 128) {
                         const brightness = (pixels[index] + pixels[index + 1] + pixels[index + 2]) / 3;
-                        if (brightness > 35) {
-                            points.push({ x, y, brightness });
+                        // High contrast filter taaki background kachra hat jaye aur sirf face saaf dikhe
+                        if (brightness > 65) {
+                            const boosted = Math.min(255, (brightness - 65) * 1.45 + 70);
+                            points.push({ x, y, brightness: boosted });
                         }
                     }
                 }
@@ -177,33 +214,35 @@
             return points;
         }
 
-        function morphToSlide(index) {
-            const img = loadedImages[index];
-            const points = getTargetPoints(img);
+        function playStage(index) {
+            const stage = stages[index];
+            const points = getPointsForStage(stage.mode);
 
-            // Zoom reset karein aur naya text dikhayein
-            canvas.classList.remove('zoomed');
+            canvas.classList.remove('zoom-single', 'zoom-dual');
             captionEl.style.opacity = 0;
 
             setTimeout(() => {
-                captionEl.innerText = slides[index].text;
+                captionEl.innerText = stage.text;
                 captionEl.style.opacity = 1;
-                canvas.classList.add('zoomed');
-            }, 2200);
+                if (stage.mode === 'both') {
+                    canvas.classList.add('zoom-dual');
+                } else {
+                    canvas.classList.add('zoom-single');
+                }
+            }, 1800);
 
-            // Purane particles ko nayi photo ki jagah par bhejein
             if (particlesArray.length === 0) {
                 particlesArray = points.map(p => new Particle(p.x, p.y, p.brightness));
             } else {
-                // Purane particles ko thoda hawa me udayein transition ke liye
+                // Purani photo ke particles hawa me bikhar kar nayi photo banayenge
                 particlesArray.forEach(p => {
-                    p.vx += (Math.random() - 0.5) * 25;
-                    p.vy += (Math.random() - 0.5) * 25;
+                    p.vx += (Math.random() - 0.5) * 32;
+                    p.vy += (Math.random() - 0.5) * 32;
                 });
 
                 while (particlesArray.length < points.length) {
-                    const randomP = points[Math.floor(Math.random() * points.length)];
-                    particlesArray.push(new Particle(randomP.x, randomP.y, randomP.brightness));
+                    const rp = points[Math.floor(Math.random() * points.length)];
+                    particlesArray.push(new Particle(rp.x, rp.y, rp.brightness));
                 }
                 particlesArray.length = points.length;
 
@@ -211,13 +250,13 @@
                     particlesArray[i].originX = points[i].x;
                     particlesArray[i].originY = points[i].y;
                     particlesArray[i].brightness = points[i].brightness;
-                    particlesArray[i].size = (points[i].brightness / 255) * 2.2 + 0.6;
+                    particlesArray[i].size = (points[i].brightness / 255) * 2.1 + 0.55;
                 }
             }
         }
 
         function animate() {
-            ctx.fillStyle = 'rgba(5, 5, 5, 0.35)';
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             for (let i = 0; i < particlesArray.length; i++) {
                 particlesArray[i].update();
@@ -226,33 +265,22 @@
             requestAnimationFrame(animate);
         }
 
-        // Teeno images pehle se load karein
-        let loadedCount = 0;
-        slides.forEach((slide, idx) => {
-            const img = new Image();
-            img.src = slide.src;
-            img.onload = () => {
-                loadedImages[idx] = img;
-                loadedCount++;
-            };
-        });
-
         startBtn.addEventListener('click', () => {
-            if (loadedCount < slides.length) {
-                alert("Photos abhi load ho rahi hain, 2 second baad phir tap karein!");
+            if (loaded < 2) {
+                alert("Photos abhi load ho rahi hain, 2 second baad tap karein!");
                 return;
             }
             startBtn.style.display = 'none';
-            bgMusic.play().catch(e => console.log("Audio error:", e));
+            bgVideo.play().catch(e => console.log("Audio error:", e));
 
-            morphToSlide(0);
+            playStage(0);
             animate();
 
-            // Har 9 second me agli photo par particle transition hoga
+            // Har 7.5 second me next scene chalega (1 -> 2 -> Dono Side by Side)
             setInterval(() => {
-                currentSlide = (currentSlide + 1) % slides.length;
-                morphToSlide(currentSlide);
-            }, 9000);
+                currentStage = (currentStage + 1) % stages.length;
+                playStage(currentStage);
+            }, 7500);
         });
     </script>
 </body>
