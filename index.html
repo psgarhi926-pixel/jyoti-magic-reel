@@ -80,8 +80,6 @@
         const img = new Image();
         img.src = 'pic1.jpg';
 
-        // Bilkul chipka hua continuous text (no spaces)
-        const baseStr = "Iloveyouiloveyouiloveyouiloveyouiloveyou";
         let chunks = [];
         let frameCount = 0;
 
@@ -91,7 +89,7 @@
             tempCanvas.width = W;
             tempCanvas.height = H;
 
-            // Mid-size clean portrait (niche message ke liye jagah chhod kar)
+            // Mid-size portrait frame
             const boxH = H * 0.64;
             const boxW = W * 0.78;
             const scale = Math.min(boxW / img.height, boxH / img.width);
@@ -101,7 +99,7 @@
             const centerX = W / 2;
             const centerY = H * 0.42;
 
-            tCtx.filter = 'contrast(155%) brightness(105%)';
+            tCtx.filter = 'contrast(135%) brightness(102%)';
             tCtx.save();
             tCtx.translate(centerX, centerY);
             tCtx.rotate(-Math.PI / 2);
@@ -119,7 +117,7 @@
 
             // Ekdum chipki hui rows aur columns (ZERO GAP)
             const rowH = 3.2;
-            const colW = 14.4; // 8 letters ("Iloveyou") = 14.4px width -> 1.8px per letter (tight packed)
+            const colW = 14.4;
             let rowIdx = 0;
 
             for (let y = startY; y < endY; y += rowH) {
@@ -130,17 +128,19 @@
                     const sampleX = Math.min(W - 1, Math.floor(x + colW / 2));
                     const sampleY = Math.min(H - 1, Math.floor(y));
                     const i = (sampleY * W + sampleX) * 4;
-                    const brightness = (data[i] + data[i + 1] + data[i + 2]) / 3;
+                    const alpha = data[i + 3];
 
-                    // Sirf visible face aur hair rakhein
-                    if (brightness > 26 && brightness < 238) {
-                        const norm = Math.pow((brightness - 26) / 212, 1.3);
-                        const r = Math.floor(70 + norm * 185);
-                        const g = Math.floor(15 + norm * 170);
-                        const b = Math.floor(42 + norm * 178);
+                    // Koi brightness cutoff nahi — poori photo 100% bhar kar banegi
+                    if (alpha > 128) {
+                        const brightness = (data[i] + data[i + 1] + data[i + 2]) / 3;
+                        const norm = brightness / 255;
+
+                        // Dark areas (baal/aankhein) deep pink aur bright face glowing light pink
+                        const r = Math.floor(55 + norm * 200);
+                        const g = Math.floor(10 + norm * 175);
+                        const b = Math.floor(32 + norm * 188);
 
                         chunks.push({
-                            // Starting me I love you alag-alag udte hue aayenge
                             x: centerX + (Math.random() - 0.5) * W * 0.9,
                             y: centerY + (Math.random() - 0.5) * H * 0.9,
                             ox: x,
@@ -162,14 +162,13 @@
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
 
-            // 85 frames me saare Iloveyou bilkul chipak kar solid image bana denge
-            const done = frameCount >= 85;
+            const done = frameCount >= 80;
 
             for (let i = 0, len = chunks.length; i < len; i++) {
                 const c = chunks[i];
                 if (!done) {
-                    c.x += (c.ox - c.x) * 0.12;
-                    c.y += (c.oy - c.y) * 0.12;
+                    c.x += (c.ox - c.x) * 0.13;
+                    c.y += (c.oy - c.y) * 0.13;
                 } else {
                     c.x = c.ox;
                     c.y = c.oy;
@@ -178,7 +177,6 @@
                 ctx.fillText(c.word, c.x, c.y);
             }
 
-            // Image banne ke baad koi zoom nahi hoga, bilkul fixed aur smooth rahega
             if (!done) {
                 requestAnimationFrame(animate);
             }
