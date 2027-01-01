@@ -28,7 +28,7 @@
             font-size: 17px;
             font-family: sans-serif;
             letter-spacing: 1px;
-            background: rgba(255, 105, 180, 0.15);
+            background: rgba(255, 105, 180, 0.16);
             color: #ffb6d9;
             border: 1px solid rgba(255, 105, 180, 0.55);
             border-radius: 30px;
@@ -89,8 +89,8 @@
             tempCanvas.width = W;
             tempCanvas.height = H;
 
-            // Mid-size portrait frame
-            const boxH = H * 0.64;
+            // Mid-size clean portrait
+            const boxH = H * 0.65;
             const boxW = W * 0.78;
             const scale = Math.min(boxW / img.height, boxH / img.width);
             const drawW = img.width * scale;
@@ -99,13 +99,12 @@
             const centerX = W / 2;
             const centerY = H * 0.42;
 
-            tCtx.filter = 'contrast(135%) brightness(102%)';
+            // 90 degree clockwise rotation taaki photo ekdum seedhi bane
             tCtx.save();
             tCtx.translate(centerX, centerY);
-            tCtx.rotate(-Math.PI / 2);
+            tCtx.rotate(Math.PI / 2);
             tCtx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
             tCtx.restore();
-            tCtx.filter = 'none';
 
             const startX = Math.max(0, Math.floor(centerX - drawH / 2));
             const endX = Math.min(W, Math.ceil(centerX + drawH / 2));
@@ -115,9 +114,9 @@
             const data = tCtx.getImageData(0, 0, W, H).data;
             chunks = [];
 
-            // Ekdum chipki hui rows aur columns (ZERO GAP)
-            const rowH = 3.2;
-            const colW = 14.4;
+            // Ekdum chipki hui rows aur columns (ZERO GAP, ZERO HOLES)
+            const rowH = 3.1;
+            const colW = 14.0;
             let rowIdx = 0;
 
             for (let y = startY; y < endY; y += rowH) {
@@ -128,27 +127,23 @@
                     const sampleX = Math.min(W - 1, Math.floor(x + colW / 2));
                     const sampleY = Math.min(H - 1, Math.floor(y));
                     const i = (sampleY * W + sampleX) * 4;
-                    const alpha = data[i + 3];
 
-                    // Koi brightness cutoff nahi — poori photo 100% bhar kar banegi
-                    if (alpha > 128) {
-                        const brightness = (data[i] + data[i + 1] + data[i + 2]) / 3;
-                        const norm = brightness / 255;
+                    // Har ek pixel ko draw karein — koi hole nahi chhodenge
+                    const brightness = (data[i] + data[i + 1] + data[i + 2]) / 3;
+                    const norm = brightness / 255;
 
-                        // Dark areas (baal/aankhein) deep pink aur bright face glowing light pink
-                        const r = Math.floor(55 + norm * 200);
-                        const g = Math.floor(10 + norm * 175);
-                        const b = Math.floor(32 + norm * 188);
+                    const r = Math.floor(45 + norm * 210);
+                    const g = Math.floor(8 + norm * 177);
+                    const b = Math.floor(28 + norm * 192);
 
-                        chunks.push({
-                            x: centerX + (Math.random() - 0.5) * W * 0.9,
-                            y: centerY + (Math.random() - 0.5) * H * 0.9,
-                            ox: x,
-                            oy: y,
-                            word: textWord,
-                            color: `rgb(${r},${g},${b})`
-                        });
-                    }
+                    chunks.push({
+                        x: centerX + (Math.random() - 0.5) * W * 0.9,
+                        y: centerY + (Math.random() - 0.5) * H * 0.9,
+                        ox: x,
+                        oy: y,
+                        word: textWord,
+                        color: `rgb(${r},${g},${b})`
+                    });
                 }
             }
         }
@@ -158,7 +153,7 @@
             ctx.fillStyle = '#000000';
             ctx.fillRect(0, 0, W, H);
 
-            ctx.font = 'bold 3.3px monospace';
+            ctx.font = 'bold 3.2px monospace';
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
 
