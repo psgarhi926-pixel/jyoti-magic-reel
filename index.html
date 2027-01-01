@@ -16,23 +16,6 @@
             width: 100vw;
             font-family: 'Georgia', serif;
         }
-        #stage {
-            position: relative;
-            width: 100vw;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            will-change: transform;
-        }
-        .zoom-active {
-            animation: reelZoom 14s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
-        }
-        @keyframes reelZoom {
-            0% { transform: scale(1) translateY(0%); }
-            22% { transform: scale(1) translateY(0%); }
-            100% { transform: scale(2.2) translateY(4%); }
-        }
         canvas {
             display: block;
             width: 100vw;
@@ -65,7 +48,7 @@
             line-height: 1.5;
             pointer-events: none;
             opacity: 0;
-            transition: opacity 1.8s ease;
+            transition: opacity 1.6s ease;
             text-shadow: 0 0 12px rgba(255, 105, 180, 0.7);
             z-index: 5;
         }
@@ -75,22 +58,18 @@
 <body>
 
     <button id="start-btn">Tap to See Magic 💗</button>
-    <div id="stage">
-        <canvas id="canvas"></canvas>
-    </div>
+    <canvas id="canvas"></canvas>
     <div id="caption">Meri Jyotii, meri Queen — tumhari ek smile hi kaafi hai mera din banane ke liye 💗✨</div>
 
     <video id="bg-video" src="song.mp4" loop playsinline></video>
 
     <script>
-        const stage = document.getElementById('stage');
         const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d', { alpha: false });
         const startBtn = document.getElementById('start-btn');
         const bgVideo = document.getElementById('bg-video');
         const captionEl = document.getElementById('caption');
 
-        // Sharp micro-text ke liye 2x resolution
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const W = window.innerWidth;
         const H = window.innerHeight;
@@ -101,7 +80,8 @@
         const img = new Image();
         img.src = 'pic1.jpg';
 
-        const phrase = "I love you ";
+        // Koi space nahi taaki ek bhi gap na dikhe, saare letters chipke rahein
+        const phrase = "Iloveyou";
         let items = [];
         let frameCount = 0;
 
@@ -111,18 +91,17 @@
             tempCanvas.width = W;
             tempCanvas.height = H;
 
-            // Mid-size portrait frame (54% screen height)
-            const boxH = H * 0.54;
-            const boxW = W * 0.68;
+            // Mid-size clean portrait (koi zoom nahi hoga)
+            const boxH = H * 0.62;
+            const boxW = W * 0.75;
             const scale = Math.min(boxW / img.height, boxH / img.width);
             const drawW = img.width * scale;
             const drawH = img.height * scale;
 
             const centerX = W / 2;
-            const centerY = H * 0.44;
+            const centerY = H * 0.43;
 
-            // High-contrast filter taaki aankhein, naak aur smile ekdum saaf ubhrein
-            tCtx.filter = 'contrast(145%) brightness(102%)';
+            tCtx.filter = 'contrast(150%) brightness(104%)';
             tCtx.save();
             tCtx.translate(centerX, centerY);
             tCtx.rotate(-Math.PI / 2);
@@ -138,9 +117,9 @@
             const data = tCtx.getImageData(0, 0, W, H).data;
             items = [];
 
-            // Bahut chote aur paas-paas letters taaki poori photo HD me dikhe
-            const stepX = 2.35;
-            const stepY = 2.95;
+            // Ekdum tight chipki hui grid (stepX=2.0, stepY=2.3) - zero gap!
+            const stepX = 2.0;
+            const stepY = 2.3;
             let charIdx = 0;
 
             for (let y = startY; y < endY; y += stepY) {
@@ -153,17 +132,15 @@
                     const ch = phrase[charIdx % phrase.length];
                     charIdx++;
 
-                    // Sirf visible facial tones rakhein (zyada safed background aur bilkul kaale shadows chhod dein taaki chehra ubhre)
-                    if (ch !== ' ' && brightness > 28 && brightness < 238) {
-                        // Deep contrast mapping: dark features dark pink, bright skin glowing light pink
-                        const norm = Math.pow((brightness - 28) / 210, 1.25);
-                        const r = Math.floor(60 + norm * 195);   // 60 -> 255
-                        const g = Math.floor(10 + norm * 175);   // 10 -> 185
-                        const b = Math.floor(35 + norm * 185);   // 35 -> 220
+                    if (brightness > 25 && brightness < 235) {
+                        const norm = Math.pow((brightness - 25) / 210, 1.3);
+                        const r = Math.floor(65 + norm * 190);
+                        const g = Math.floor(12 + norm * 173);
+                        const b = Math.floor(38 + norm * 182);
 
                         items.push({
-                            x: centerX + (Math.random() - 0.5) * W * 0.9,
-                            y: centerY + (Math.random() - 0.5) * H * 0.9,
+                            x: centerX + (Math.random() - 0.5) * W * 0.85,
+                            y: centerY + (Math.random() - 0.5) * H * 0.85,
                             ox: x,
                             oy: y,
                             ch: ch,
@@ -179,18 +156,18 @@
             ctx.fillStyle = '#000000';
             ctx.fillRect(0, 0, W, H);
 
-            ctx.font = 'bold 3.2px monospace';
+            // Font thoda sa overlap karega grid ko taaki zero gap dikhe
+            ctx.font = 'bold 3.3px monospace';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
 
-            // 85 frames (~1.4 sec) me saare chote I love you milkar clean face bana denge
-            const done = frameCount >= 85;
+            const done = frameCount >= 80;
 
             for (let i = 0, len = items.length; i < len; i++) {
                 const p = items[i];
                 if (!done) {
-                    p.x += (p.ox - p.x) * 0.12;
-                    p.y += (p.oy - p.y) * 0.12;
+                    p.x += (p.ox - p.x) * 0.13;
+                    p.y += (p.oy - p.y) * 0.13;
                 } else {
                     p.x = p.ox;
                     p.y = p.oy;
@@ -199,7 +176,6 @@
                 ctx.fillText(p.ch, p.x, p.y);
             }
 
-            // Face banne ke baad loop ruk jayega aur sirf GPU zoom chalega (ZERO LAG)
             if (!done) {
                 requestAnimationFrame(animate);
             }
@@ -214,8 +190,7 @@
             bgVideo.play().catch(e => console.log(e));
             preparePortrait();
             animate();
-            stage.classList.add('zoom-active');
-            setTimeout(() => { captionEl.style.opacity = 1; }, 1600);
+            setTimeout(() => { captionEl.style.opacity = 1; }, 1400);
         });
     </script>
 </body>
