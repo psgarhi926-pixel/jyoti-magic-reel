@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>I Love You Jyotii ✨</title>
+    <title>I Love You Jyotii 💗</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -14,8 +14,25 @@
             align-items: center;
             height: 100vh;
             width: 100vw;
-            touch-action: none;
             font-family: 'Georgia', serif;
+        }
+        #stage {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            will-change: transform;
+        }
+        /* Reel jaisa smooth GPU zoom-in (0% CPU lag) */
+        .zoom-active {
+            animation: reelZoom 14s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+        }
+        @keyframes reelZoom {
+            0% { transform: scale(1) translateY(0%); }
+            25% { transform: scale(1) translateY(0%); }
+            100% { transform: scale(2.15) translateY(4%); }
         }
         canvas {
             display: block;
@@ -29,11 +46,12 @@
             font-size: 17px;
             font-family: sans-serif;
             letter-spacing: 1px;
-            background: rgba(255, 255, 255, 0.1);
-            color: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.5);
+            background: rgba(255, 105, 180, 0.14);
+            color: #ffb6d9;
+            border: 1px solid rgba(255, 105, 180, 0.55);
             border-radius: 30px;
             cursor: pointer;
+            box-shadow: 0 0 18px rgba(255, 105, 180, 0.25);
         }
         #caption {
             position: absolute;
@@ -43,65 +61,66 @@
             width: 90%;
             max-width: 600px;
             text-align: center;
-            color: rgba(255, 255, 255, 0.92);
+            color: #ffc2e0;
             font-size: 17px;
             line-height: 1.5;
             pointer-events: none;
             opacity: 0;
             transition: opacity 1.8s ease;
-            text-shadow: 0 0 12px rgba(255, 255, 255, 0.6);
+            text-shadow: 0 0 12px rgba(255, 105, 180, 0.65);
+            z-index: 5;
         }
         #bg-video { display: none; }
     </style>
 </head>
 <body>
 
-    <button id="start-btn">Tap to See Magic ✨</button>
-    <canvas id="canvas"></canvas>
-    <div id="caption">Meri Jyotii, meri Queen — tumhari ek smile hi kaafi hai mera din banane ke liye ✨❤️</div>
+    <button id="start-btn">Tap to See Magic 💗</button>
+    <div id="stage">
+        <canvas id="canvas"></canvas>
+    </div>
+    <div id="caption">Meri Jyotii, meri Queen — tumhari ek smile hi kaafi hai mera din banane ke liye 💗✨</div>
 
     <video id="bg-video" src="song.mp4" loop playsinline></video>
 
     <script>
+        const stage = document.getElementById('stage');
         const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d', { alpha: false });
         const startBtn = document.getElementById('start-btn');
         const bgVideo = document.getElementById('bg-video');
         const captionEl = document.getElementById('caption');
 
-        const W = canvas.width = window.innerWidth;
-        const H = canvas.height = window.innerHeight;
+        // High-DPI crisp text ke liye 1.5x scale (smooth + sharp)
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const W = window.innerWidth;
+        const H = window.innerHeight;
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.scale(dpr, dpr);
 
         const img = new Image();
         img.src = 'pic1.jpg';
 
-        const phrase = "I love you jyotii ";
+        const phrase = "I love you ";
         let items = [];
-        let animId = null;
+        let frameCount = 0;
 
-        const mouse = { x: -9999, y: -9999, radius: 55 };
-        window.addEventListener('touchmove', e => {
-            mouse.x = e.touches[0].clientX;
-            mouse.y = e.touches[0].clientY;
-        }, { passive: true });
-        window.addEventListener('touchend', () => { mouse.x = -9999; mouse.y = -9999; });
-        window.addEventListener('mousemove', e => { mouse.x = e.x; mouse.y = e.y; });
-
-        function buildTextPortrait() {
+        function preparePortrait() {
             const tempCanvas = document.createElement('canvas');
             const tCtx = tempCanvas.getContext('2d');
             tempCanvas.width = W;
             tempCanvas.height = H;
 
-            // Photo ko chota (56% screen height) aur center se thoda upar rakhein
-            const boxH = H * 0.58;
-            const boxW = W * 0.72;
+            // Mid-size box (reel jitna perfect size, chaaron taraf black space)
+            const boxH = H * 0.52;
+            const boxW = W * 0.65;
             const scale = Math.min(boxW / img.height, boxH / img.width);
             const drawW = img.width * scale;
             const drawH = img.height * scale;
 
             const centerX = W / 2;
-            const centerY = H * 0.44;
+            const centerY = H * 0.45;
 
             tCtx.save();
             tCtx.translate(centerX, centerY);
@@ -109,7 +128,6 @@
             tCtx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
             tCtx.restore();
 
-            // Sirf photo wale area ko scan karein (baaki screen 100% black aur zero CPU load)
             const startX = Math.max(0, Math.floor(centerX - drawH / 2));
             const endX = Math.min(W, Math.ceil(centerX + drawH / 2));
             const startY = Math.max(0, Math.floor(centerY - drawW / 2));
@@ -118,32 +136,37 @@
             const data = tCtx.getImageData(0, 0, W, H).data;
             items = [];
 
-            // Chote-chote words ki grid (ultra-fast rendering)
-            const stepX = 6;
-            const stepY = 7;
+            // Chote-chote crisp pink letters ki tight grid
+            const stepX = 4.6;
+            const stepY = 5.6;
             let charIdx = 0;
 
             for (let y = startY; y < endY; y += stepY) {
                 for (let x = startX; x < endX; x += stepX) {
-                    const i = (y * W + x) * 4;
+                    const px = Math.floor(x);
+                    const py = Math.floor(y);
+                    const i = (py * W + px) * 4;
                     const brightness = (data[i] + data[i + 1] + data[i + 2]) / 3;
 
-                    // Sirf chehre aur smile ke hisse rakhein, background safed hatayein
-                    if (brightness > 42 && brightness < 235) {
-                        const shade = Math.min(255, Math.floor(brightness * 1.15));
+                    // Background safed hatayein, sirf chehra aur baal rakhein
+                    if (brightness > 42 && brightness < 232) {
                         const ch = phrase[charIdx % phrase.length];
                         charIdx++;
 
                         if (ch !== ' ') {
+                            // Soft Pink gradient intensity brightness ke hisab se
+                            const ratio = Math.min(1, (brightness - 35) / 185);
+                            const r = Math.floor(140 + ratio * 115); // 140 -> 255
+                            const g = Math.floor(45 + ratio * 135);  // 45 -> 180
+                            const b = Math.floor(95 + ratio * 125);  // 95 -> 220
+
                             items.push({
-                                x: centerX + (Math.random() - 0.5) * W * 0.9,
-                                y: centerY + (Math.random() - 0.5) * H * 0.9,
+                                x: centerX + (Math.random() - 0.5) * W * 0.85,
+                                y: centerY + (Math.random() - 0.5) * H * 0.85,
                                 ox: x,
                                 oy: y,
-                                vx: 0,
-                                vy: 0,
                                 ch: ch,
-                                color: `rgb(${shade},${shade},${shade})`
+                                color: `rgb(${r},${g},${b})`
                             });
                         }
                     } else {
@@ -154,38 +177,34 @@
         }
 
         function animate() {
+            frameCount++;
             ctx.fillStyle = '#000000';
             ctx.fillRect(0, 0, W, H);
 
-            ctx.font = 'bold 7px monospace';
+            ctx.font = 'bold 5.5px monospace';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
 
-            const rSq = mouse.radius * mouse.radius;
+            // 95 frames (~1.6 sec) me saare letters smoothly apni jagah baith jayenge
+            const done = frameCount >= 95;
 
             for (let i = 0, len = items.length; i < len; i++) {
                 const p = items[i];
-                const dx = mouse.x - p.x;
-                const dy = mouse.y - p.y;
-                const dSq = dx * dx + dy * dy;
-
-                if (dSq < rSq) {
-                    const dist = Math.sqrt(dSq) || 1;
-                    const force = (mouse.radius - dist) / mouse.radius;
-                    p.vx -= (dx / dist) * force * 6;
-                    p.vy -= (dy / dist) * force * 6;
+                if (!done) {
+                    p.x += (p.ox - p.x) * 0.11;
+                    p.y += (p.oy - p.y) * 0.11;
+                } else {
+                    p.x = p.ox;
+                    p.y = p.oy;
                 }
-
-                p.vx = (p.vx + (p.ox - p.x) * 0.08) * 0.80;
-                p.vy = (p.vy + (p.oy - p.y) * 0.08) * 0.80;
-                p.x += p.vx;
-                p.y += p.vy;
-
                 ctx.fillStyle = p.color;
                 ctx.fillText(p.ch, p.x, p.y);
             }
 
-            animId = requestAnimationFrame(animate);
+            // Settle hone ke baad loop ruk jayega aur GPU smooth zoom chalega (ZERO LAG)
+            if (!done) {
+                requestAnimationFrame(animate);
+            }
         }
 
         startBtn.addEventListener('click', () => {
@@ -195,9 +214,10 @@
             }
             startBtn.style.display = 'none';
             bgVideo.play().catch(e => console.log(e));
-            buildTextPortrait();
+            preparePortrait();
             animate();
-            setTimeout(() => { captionEl.style.opacity = 1; }, 1600);
+            stage.classList.add('zoom-active');
+            setTimeout(() => { captionEl.style.opacity = 1; }, 1800);
         });
     </script>
 </body>
