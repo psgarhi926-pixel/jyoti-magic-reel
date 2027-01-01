@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>I Love You Jyotii 💗</title>
+    <title>Iloveyou Jyotii 💗</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -37,19 +37,19 @@
         }
         #caption {
             position: absolute;
-            bottom: 24px;
+            bottom: 18px;
             left: 50%;
             transform: translateX(-50%);
-            width: 90%;
-            max-width: 600px;
+            width: 92%;
+            max-width: 650px;
             text-align: center;
             color: #ffc2e0;
-            font-size: 16px;
-            line-height: 1.5;
+            font-size: 15px;
+            line-height: 1.4;
             pointer-events: none;
             opacity: 0;
             transition: opacity 1.6s ease;
-            text-shadow: 0 0 12px rgba(255, 105, 180, 0.7);
+            text-shadow: 0 0 12px rgba(255, 105, 180, 0.75);
             z-index: 5;
         }
         #bg-video { display: none; }
@@ -80,28 +80,28 @@
         const img = new Image();
         img.src = 'pic1.jpg';
 
-        // Koi space nahi taaki ek bhi gap na dikhe, saare letters chipke rahein
-        const phrase = "Iloveyou";
-        let items = [];
+        // Bilkul chipka hua continuous text (no spaces)
+        const baseStr = "Iloveyouiloveyouiloveyouiloveyouiloveyou";
+        let chunks = [];
         let frameCount = 0;
 
-        function preparePortrait() {
+        function buildPortrait() {
             const tempCanvas = document.createElement('canvas');
             const tCtx = tempCanvas.getContext('2d');
             tempCanvas.width = W;
             tempCanvas.height = H;
 
-            // Mid-size clean portrait (koi zoom nahi hoga)
-            const boxH = H * 0.62;
-            const boxW = W * 0.75;
+            // Mid-size clean portrait (niche message ke liye jagah chhod kar)
+            const boxH = H * 0.64;
+            const boxW = W * 0.78;
             const scale = Math.min(boxW / img.height, boxH / img.width);
             const drawW = img.width * scale;
             const drawH = img.height * scale;
 
             const centerX = W / 2;
-            const centerY = H * 0.43;
+            const centerY = H * 0.42;
 
-            tCtx.filter = 'contrast(150%) brightness(104%)';
+            tCtx.filter = 'contrast(155%) brightness(105%)';
             tCtx.save();
             tCtx.translate(centerX, centerY);
             tCtx.rotate(-Math.PI / 2);
@@ -115,35 +115,37 @@
             const endY = Math.min(H, Math.ceil(centerY + drawW / 2));
 
             const data = tCtx.getImageData(0, 0, W, H).data;
-            items = [];
+            chunks = [];
 
-            // Ekdum tight chipki hui grid (stepX=2.0, stepY=2.3) - zero gap!
-            const stepX = 2.0;
-            const stepY = 2.3;
-            let charIdx = 0;
+            // Ekdum chipki hui rows aur columns (ZERO GAP)
+            const rowH = 3.2;
+            const colW = 14.4; // 8 letters ("Iloveyou") = 14.4px width -> 1.8px per letter (tight packed)
+            let rowIdx = 0;
 
-            for (let y = startY; y < endY; y += stepY) {
-                for (let x = startX; x < endX; x += stepX) {
-                    const px = Math.floor(x);
-                    const py = Math.floor(y);
-                    const i = (py * W + px) * 4;
+            for (let y = startY; y < endY; y += rowH) {
+                const textWord = (rowIdx % 2 === 0) ? "Iloveyou" : "iloveyou";
+                rowIdx++;
+
+                for (let x = startX; x < endX; x += colW) {
+                    const sampleX = Math.min(W - 1, Math.floor(x + colW / 2));
+                    const sampleY = Math.min(H - 1, Math.floor(y));
+                    const i = (sampleY * W + sampleX) * 4;
                     const brightness = (data[i] + data[i + 1] + data[i + 2]) / 3;
 
-                    const ch = phrase[charIdx % phrase.length];
-                    charIdx++;
+                    // Sirf visible face aur hair rakhein
+                    if (brightness > 26 && brightness < 238) {
+                        const norm = Math.pow((brightness - 26) / 212, 1.3);
+                        const r = Math.floor(70 + norm * 185);
+                        const g = Math.floor(15 + norm * 170);
+                        const b = Math.floor(42 + norm * 178);
 
-                    if (brightness > 25 && brightness < 235) {
-                        const norm = Math.pow((brightness - 25) / 210, 1.3);
-                        const r = Math.floor(65 + norm * 190);
-                        const g = Math.floor(12 + norm * 173);
-                        const b = Math.floor(38 + norm * 182);
-
-                        items.push({
-                            x: centerX + (Math.random() - 0.5) * W * 0.85,
-                            y: centerY + (Math.random() - 0.5) * H * 0.85,
+                        chunks.push({
+                            // Starting me I love you alag-alag udte hue aayenge
+                            x: centerX + (Math.random() - 0.5) * W * 0.9,
+                            y: centerY + (Math.random() - 0.5) * H * 0.9,
                             ox: x,
                             oy: y,
-                            ch: ch,
+                            word: textWord,
                             color: `rgb(${r},${g},${b})`
                         });
                     }
@@ -156,26 +158,27 @@
             ctx.fillStyle = '#000000';
             ctx.fillRect(0, 0, W, H);
 
-            // Font thoda sa overlap karega grid ko taaki zero gap dikhe
             ctx.font = 'bold 3.3px monospace';
-            ctx.textAlign = 'center';
+            ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
 
-            const done = frameCount >= 80;
+            // 85 frames me saare Iloveyou bilkul chipak kar solid image bana denge
+            const done = frameCount >= 85;
 
-            for (let i = 0, len = items.length; i < len; i++) {
-                const p = items[i];
+            for (let i = 0, len = chunks.length; i < len; i++) {
+                const c = chunks[i];
                 if (!done) {
-                    p.x += (p.ox - p.x) * 0.13;
-                    p.y += (p.oy - p.y) * 0.13;
+                    c.x += (c.ox - c.x) * 0.12;
+                    c.y += (c.oy - c.y) * 0.12;
                 } else {
-                    p.x = p.ox;
-                    p.y = p.oy;
+                    c.x = c.ox;
+                    c.y = c.oy;
                 }
-                ctx.fillStyle = p.color;
-                ctx.fillText(p.ch, p.x, p.y);
+                ctx.fillStyle = c.color;
+                ctx.fillText(c.word, c.x, c.y);
             }
 
+            // Image banne ke baad koi zoom nahi hoga, bilkul fixed aur smooth rahega
             if (!done) {
                 requestAnimationFrame(animate);
             }
@@ -188,7 +191,7 @@
             }
             startBtn.style.display = 'none';
             bgVideo.play().catch(e => console.log(e));
-            preparePortrait();
+            buildPortrait();
             animate();
             setTimeout(() => { captionEl.style.opacity = 1; }, 1400);
         });
